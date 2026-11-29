@@ -810,14 +810,15 @@ function onSpeaker(id, old, st) {
   const was = old && (old.state === 'playing' && npIgnored(old) ? 'idle' : old.state);
   const now = st && (st.state === 'playing' && npIgnored(st) ? 'idle' : st.state);
   if (now === 'playing') {
-    if (NP.id === id) { clearTimeout(NP.closeTimer); return; }   // playing again: it no longer closes
+    if (NP.id === id) { clearTimeout(NP.closeTimer); NP.closeTimer = null; return; }   // playing again: it no longer closes
     if (!was || was === 'playing' || alertOpen()) return;          // an alarm or an important notification comes first
     if (!NP.id) { if (was !== 'paused') showNowPlaying(id); return; }   // resuming a pause does not open it
     if (NP.manual === NP.id && spkPlaying(NP.id)) return;            // chosen by hand in the ▾ picker: it stays
     if (!w.includes(id)) return;
     const cur = w.indexOf(NP.id);
     if (!spkPlaying(NP.id) || (cur >= 0 && w.indexOf(id) < cur)) { clearTimeout(NP.closeTimer); showNowPlaying(id); }
-  } else if (NP.id === id && was === 'playing') {
+  } else if (NP.id === id && now !== 'playing' && (was === 'playing' || !NP.closeTimer)) {
+    // it stopped (or it is stuck on something that does not count, like the TV): the same as when it stops
     const next = w.find((x) => x !== id && spkPlaying(x));   // another one on the list is still playing: switch to it
     if (next && !alertOpen()) { clearTimeout(NP.closeTimer); showNowPlaying(next); return; }
     // Paused or stopped: it stays a while (web → Sound → Speaker) in case it plays again
@@ -826,7 +827,7 @@ function onSpeaker(id, old, st) {
     // when it closes by itself it goes back to ambient mode (with the ✕ it stays where it was)
     const autoClose = () => { if (!alertOpen() && !S.sheetId) npToAmbient(true); else { hideNowPlaying(true); resetIdle(); } };
     if (secs === 0) autoClose();
-    else if (secs > 0) NP.closeTimer = setTimeout(() => { if ((S.states[id] || {}).state !== 'playing') autoClose(); }, secs * 1000);
+    else if (secs > 0) NP.closeTimer = setTimeout(() => { NP.closeTimer = null; if (NP.id === id && !spkPlaying(id)) autoClose(); }, secs * 1000);
   }
 }
 
@@ -1078,7 +1079,7 @@ function npToAmbient(quiet) {
 }
 function hideNowPlaying(quiet) {
   clearInterval(NP.timer); NP.timer = null;
-  clearTimeout(NP.closeTimer);
+  clearTimeout(NP.closeTimer); NP.closeTimer = null;
   B.np.clear();
   const was = NP.id;
   NP.id = null; NP.manual = null;
