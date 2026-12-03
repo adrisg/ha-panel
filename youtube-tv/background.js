@@ -2,3 +2,7 @@
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg && msg.close && sender.tab) chrome.windows.remove(sender.tab.windowId);
 });
+// A new or changed extension does not reach the page that is already open: reload it once
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.tabs.query({}, (tabs) => tabs.forEach((t) => chrome.tabs.reload(t.id)));
+});
