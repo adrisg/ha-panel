@@ -413,6 +413,54 @@ def speaker_settings():
             'npPick': pick, 'npPaused': s.get('npPaused', True) is not False}   # … and whether paused ones show (at the end)
 
 
+# 🧪 YouTube on TV (youtube.com/tv): a second browser on top of the panel, with its own profile (so the link with the phone
+# is kept) and a TV user agent. You send videos to it from the YouTube app (“Watch on TV”, linked with a code).
+# The youtube-tv/ extension adds ← and ✕ and closes it when nothing plays; when it ends, the panel shows again underneath.
+YT_DIR = DATA / 'youtube-tv'
+YT_UA = ('Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) '
+         '76.0.3809.146/6.0 TV Safari/537.36')
+YT = {'proc': None, 'sim': False}
+
+
+def youtube_open():
+    if SIMULATE:
+        YT['sim'] = True
+        return True
+    if youtube_running():
+        return True
+    browser = shutil.which('chromium') or shutil.which('chromium-browser')
+    if not browser:
+        raise RuntimeError('chromium is not installed')
+    YT_DIR.mkdir(parents=True, exist_ok=True)
+    YT['proc'] = subprocess.Popen(
+        [browser, f'--user-data-dir={YT_DIR}', '--kiosk', '--ozone-platform=wayland', '--noerrdialogs', '--disable-infobars',
+         '--no-first-run', '--password-store=basic', '--autoplay-policy=no-user-gesture-required',
+         '--check-for-update-interval=31536000', '--disable-session-crashed-bubble', '--disable-pinch',
+         '--disable-features=DisableLoadExtensionCommandLineSwitch,Translate',
+         f'--load-extension={HERE / "youtube-tv"}', f'--user-agent={YT_UA}', 'https://www.youtube.com/tv'],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return True
+
+
+def youtube_close():
+    YT['sim'] = False
+    p = YT['proc']
+    if p and p.poll() is None:
+        p.terminate()
+        try:
+            p.wait(5)
+        except subprocess.TimeoutExpired:
+            p.kill()
+    YT['proc'] = None
+    return True
+
+
+def youtube_running():
+    if SIMULATE:
+        return YT['sim']
+    return bool(YT['proc'] and YT['proc'].poll() is None)
+
+
 def speaker_pin():
     """Code Music Assistant asks for to pair the speaker, while pairing (otherwise None)."""
     if SIMULATE and SIM_SPEAKER.get('pin'):
@@ -1727,6 +1775,8 @@ class LocalHandler(Base):
 
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path == '/youtube':   # 🧪 is YouTube on TV open?
+            return self._json(200, {'open': youtube_running()})
         if u.path == '/status':
             outs = _outputs()
             if SIMULATE:   # no real backlight: the panel dims by software and “turns off” with the black layer
@@ -1769,6 +1819,12 @@ class LocalHandler(Base):
                 return self._json(200, {'rev': set_panel_state(self._body())})
             if u.path == '/brightness':
                 return self._json(200, {'ok': set_brightness(int(q.get('value', ['100'])[0]))})
+            if u.path == '/youtube':   # 🧪 open (?open=1) or close (?open=0) YouTube on TV
+                try:
+                    ok = youtube_open() if q.get('open', ['1'])[0] == '1' else youtube_close()
+                    return self._json(200, {'ok': ok, 'open': youtube_running()})
+                except (OSError, RuntimeError) as e:
+                    return self._json(500, {'error': str(e)})
             if u.path == '/power':
                 return self._json(200, {'ok': set_power(q.get('on', ['1'])[0] == '1')})
             if u.path == '/updates':

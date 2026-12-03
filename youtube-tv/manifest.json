@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Panel Hogar – YouTube on TV",
+  "version": "0.1",
+  "description": "Close and back buttons for YouTube on TV on the panel's touch screen; it closes by itself when nothing plays.",
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://www.youtube.com/tv*"], "js": ["content.js"], "run_at": "document_idle" }]
+}

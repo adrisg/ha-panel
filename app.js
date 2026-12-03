@@ -2689,12 +2689,28 @@ function shadeFill() {
       h('div', { class: 'sh-when' }, h('b', null, now.toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' })),
         h('span', null, cap(now.toLocaleDateString(I18N.locale(), { weekday: 'long', day: 'numeric', month: 'long' })))),
       h('div', { class: 'sh-ibtns' },
+        ...(SCREEN.helper ? [iconBtn('mdi-youtube', I18N.t('panel.quick.youtube'), youtubeOpen)] : []),   // 🧪
         iconBtn('mdi-monitor-off', I18N.t('panel.quick.turn_off_screen'), () => { screenOffNow(); }),
         iconBtn('mdi-cog', I18N.t('panel.nav.settings'), () => {   // from ambient mode or “Now playing” too
           if ($('#np').classList.contains('show')) hideNowPlaying(true);
           if (S.ambient) hideAmbient('settings'); else go('settings');
         }))),
     shadeTabs(h('div', { class: 'sh-body' }, player, pills)));
+}
+/* 🧪 YouTube on TV: it opens in another browser on top of the panel (the helper starts it). Meanwhile the panel does not
+ * go to ambient mode or turn the screen off; an alarm or an important notification closes it so it can be seen. */
+const YTV = { timer: null };
+function youtubeOpen() {
+  if (!SCREEN.helper) return;
+  helperPost('/youtube?open=1');
+  clearInterval(YTV.timer);
+  YTV.timer = setInterval(async () => {
+    let open = false;
+    try { open = (await (await fetch(HELPER + '/youtube', { cache: 'no-store' })).json()).open; } catch (e) { /* helper restarting */ }
+    if (open && alertOpen()) { helperPost('/youtube?open=0'); open = false; }
+    if (!open) { clearInterval(YTV.timer); YTV.timer = null; }
+    resetIdle();
+  }, 5000);
 }
 /** Opens (true) or closes (false) the quick access panel with an animation. With no argument: toggles it. tab: window (0 notifications, 1 controls, 2 quick access). */
 function shade(open, tab) {
