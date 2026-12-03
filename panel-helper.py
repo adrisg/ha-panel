@@ -417,8 +417,8 @@ def speaker_settings():
 # is kept) and a TV user agent. You send videos to it from the YouTube app (“Watch on TV”, linked with a code).
 # The youtube-tv/ extension adds ← and ✕ and closes it when nothing plays; when it ends, the panel shows again underneath.
 YT_DIR = DATA / 'youtube-tv'
-YT_UA = ('Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) '
-         '76.0.3809.146/6.0 TV Safari/537.36')
+YT_UA = ('Mozilla/5.0 (SMART-TV; LINUX; Tizen 8.0) AppleWebKit/537.36 (KHTML, like Gecko) '
+         '120.0.6099.5/8.0 TV Safari/537.36')
 YT = {'proc': None, 'sim': False}
 
 

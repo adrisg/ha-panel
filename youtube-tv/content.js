@@ -11,10 +11,10 @@
       (document.activeElement || document.body).dispatchEvent(e);
     }
   };
-  const btn = (txt, right, fn) => {
+  const btn = (txt, right, fn) => {   // both at the top right: on the left is YouTube's own menu
     const b = document.createElement('button');
     b.textContent = txt;
-    b.style.cssText = `position:fixed;top:14px;${right ? 'right' : 'left'}:14px;z-index:2147483647;width:56px;height:56px;` +
+    b.style.cssText = `position:fixed;top:14px;right:${right}px;z-index:2147483647;width:56px;height:56px;` +
       'border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font:600 26px/56px sans-serif;opacity:.8;' +
       'touch-action:manipulation;cursor:pointer;';
     for (const t of ['pointerdown', 'mousedown', 'touchstart', 'click']) {
@@ -22,7 +22,7 @@
     }
     return b;
   };
-  const add = () => { if (!document.body) return setTimeout(add, 300); document.body.append(btn('✕', true, close), btn('←', false, back)); };
+  const add = () => { if (!document.body) return setTimeout(add, 300); document.body.append(btn('✕', 14, close), btn('←', 82, back)); };
   add();
   let idle = 0;
   setInterval(() => {
